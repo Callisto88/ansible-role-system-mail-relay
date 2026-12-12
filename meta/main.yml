@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  role_name: system_mail_relay
+  namespace: callisto88
+  author: Callisto88
+  description: Configure loopback-only Postfix delivery using Proton Pass credentials.
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+  galaxy_tags:
+    - mail
+    - postfix
+    - smtp
+    - proton
+    - monitoring
+
+dependencies: []

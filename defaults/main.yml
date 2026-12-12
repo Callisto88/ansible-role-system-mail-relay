@@ -1,0 +1,47 @@
+---
+system_mail_relay_host: smtp.protonmail.ch
+system_mail_relay_port: 587
+system_mail_relay_inet_interfaces: loopback-only
+system_mail_relay_hostname: "{{ ansible_facts['fqdn'] }}"
+
+system_mail_relay_sender_address: ""
+system_mail_relay_recipient: ""
+
+# References only. The selected fields remain in Proton Pass.
+system_mail_relay_user_ref: ""
+system_mail_relay_password_ref: ""
+
+system_mail_relay_packages:
+  - bsd-mailx
+  - ca-certificates
+  - libsasl2-modules
+  - postfix
+
+system_mail_relay_postfix_settings:
+  - key: inet_interfaces
+    value: "{{ system_mail_relay_inet_interfaces }}"
+  - key: myhostname
+    value: "{{ system_mail_relay_hostname }}"
+  - key: myorigin
+    value: "$myhostname"
+  - key: relayhost
+    value: "{{ system_mail_relay_endpoint }}"
+  - key: smtp_tls_security_level
+    value: encrypt
+  - key: smtp_tls_CAfile
+    value: /etc/ssl/certs/ca-certificates.crt
+  - key: smtp_sasl_auth_enable
+    value: "yes"
+  - key: smtp_sasl_password_maps
+    value: hash:/etc/postfix/sasl_passwd
+  - key: smtp_sasl_security_options
+    value: noanonymous
+  - key: sender_canonical_maps
+    value: hash:/etc/postfix/sender_canonical
+
+system_mail_relay_aliases:
+  root: "{{ system_mail_relay_recipient }}"
+
+system_mail_relay_sender_canonical:
+  root: "{{ system_mail_relay_sender_address }}"
+  "@{{ system_mail_relay_hostname }}": "{{ system_mail_relay_sender_address }}"

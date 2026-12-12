@@ -1,0 +1,13 @@
+---
+- name: Exercise the system mail relay role
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+  roles:
+    - role: ansible-role-system-mail-relay
+      vars:
+        system_mail_relay_sender_address: sender@example.invalid
+        system_mail_relay_recipient: recipient@example.invalid
+        system_mail_relay_user_ref: pass://Test/SMTP/username
+        system_mail_relay_password_ref: pass://Test/SMTP/password

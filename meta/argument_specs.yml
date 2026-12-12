@@ -1,0 +1,50 @@
+---
+argument_specs:
+  main:
+    short_description: Configure authenticated system mail delivery through Postfix.
+    options:
+      system_mail_relay_host:
+        type: str
+        default: smtp.protonmail.ch
+        description: SMTP submission hostname without brackets or port.
+      system_mail_relay_port:
+        type: int
+        default: 587
+        description: SMTP submission port.
+      system_mail_relay_inet_interfaces:
+        type: str
+        default: loopback-only
+        description: Interfaces on which Postfix listens.
+      system_mail_relay_hostname:
+        type: str
+        description: Mail hostname presented by the managed host.
+      system_mail_relay_sender_address:
+        type: str
+        required: true
+        description: Authorized envelope sender used for local system mail.
+      system_mail_relay_recipient:
+        type: str
+        required: true
+        description: Monitored address receiving mail sent locally to root.
+      system_mail_relay_user_ref:
+        type: str
+        required: true
+        description: Proton Pass reference to the SMTP username field.
+      system_mail_relay_password_ref:
+        type: str
+        required: true
+        description: Proton Pass reference to the SMTP token field.
+      system_mail_relay_packages:
+        type: list
+        elements: str
+        description: Packages installed on the managed host.
+      system_mail_relay_postfix_settings:
+        type: list
+        elements: dict
+        description: Postfix main.cf settings managed by the role.
+      system_mail_relay_aliases:
+        type: dict
+        description: Local aliases managed in /etc/aliases.
+      system_mail_relay_sender_canonical:
+        type: dict
+        description: Sender canonical mappings compiled by postmap.

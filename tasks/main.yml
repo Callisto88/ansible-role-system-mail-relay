@@ -1,0 +1,131 @@
+---
+- name: Verify the managed operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+    fail_msg: This role currently supports Debian and Ubuntu only.
+    quiet: true
+
+- name: Validate public mail relay settings
+  ansible.builtin.assert:
+    that:
+      - system_mail_relay_hostname | length > 0
+      - system_mail_relay_sender_address | length > 0
+      - system_mail_relay_recipient | length > 0
+      - system_mail_relay_host | length > 0
+      - system_mail_relay_port | int > 0
+    fail_msg: Define the hostname, sender, recipient, SMTP host and SMTP port.
+    quiet: true
+
+- name: Validate Proton Pass references
+  ansible.builtin.assert:
+    that:
+      - system_mail_relay_user_ref is match('^pass://[^/]+/[^/]+/[^/]+$')
+      - system_mail_relay_password_ref is match('^pass://[^/]+/[^/]+/[^/]+$')
+    fail_msg: >-
+      Define complete pass://vault/item/field references for the SMTP username
+      and password.
+    quiet: true
+
+- name: Read SMTP credentials before changing the managed host
+  ansible.builtin.set_fact:
+    system_mail_relay_smtp_user: >-
+      {{ lookup('proton_pass', system_mail_relay_user_ref) }}
+    system_mail_relay_smtp_password: >-
+      {{ lookup('proton_pass', system_mail_relay_password_ref) }}
+    cacheable: false
+  no_log: true
+
+- name: Preseed the Postfix mail name
+  ansible.builtin.debconf:
+    name: postfix
+    question: postfix/mailname
+    value: "{{ system_mail_relay_hostname }}"
+    vtype: string
+
+- name: Preseed Postfix as a satellite system
+  ansible.builtin.debconf:
+    name: postfix
+    question: postfix/main_mailer_type
+    value: Satellite system
+    vtype: select
+
+- name: Install mail relay packages
+  ansible.builtin.apt:
+    name: "{{ system_mail_relay_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Set the local mail name
+  ansible.builtin.copy:
+    dest: /etc/mailname
+    content: "{{ system_mail_relay_hostname }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Postfix
+
+- name: Configure Postfix as an authenticated loopback-only relay
+  ansible.builtin.lineinfile:
+    path: /etc/postfix/main.cf
+    regexp: "^{{ item.key | regex_escape }}\\s*="
+    line: "{{ item.key }} = {{ item.value }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ system_mail_relay_postfix_settings }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Restart Postfix
+
+- name: Render the SMTP credential map
+  ansible.builtin.template:
+    src: sasl_passwd.j2
+    dest: /etc/postfix/sasl_passwd
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  notify:
+    - Compile the SMTP credential map
+    - Restrict the compiled SMTP credential map
+    - Validate Postfix
+    - Restart Postfix
+
+- name: Render the sender canonical map
+  ansible.builtin.template:
+    src: sender_canonical.j2
+    dest: /etc/postfix/sender_canonical
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Compile the sender canonical map
+    - Validate Postfix
+    - Restart Postfix
+
+- name: Configure local mail aliases
+  ansible.builtin.lineinfile:
+    path: /etc/aliases
+    regexp: "^{{ item.key | regex_escape }}:"
+    line: "{{ item.key }}: {{ item.value }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ system_mail_relay_aliases | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify:
+    - Rebuild aliases
+    - Validate Postfix
+    - Restart Postfix
+
+- name: Enable and start Postfix
+  ansible.builtin.service:
+    name: postfix
+    enabled: true
+    state: started
