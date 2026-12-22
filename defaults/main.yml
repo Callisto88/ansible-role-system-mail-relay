@@ -15,11 +15,8 @@ system_mail_relay_packages:
   - bsd-mailx
   - ca-certificates
   - libsasl2-modules
-  - postfix
 
 system_mail_relay_postfix_settings:
-  - key: inet_interfaces
-    value: "{{ system_mail_relay_inet_interfaces }}"
   - key: myhostname
     value: "{{ system_mail_relay_hostname }}"
   - key: myorigin
@@ -45,3 +42,7 @@ system_mail_relay_aliases:
 system_mail_relay_sender_canonical:
   root: "{{ system_mail_relay_sender_address }}"
   "@{{ system_mail_relay_hostname }}": "{{ system_mail_relay_sender_address }}"
+
+# Optional Postfix virtual aliases, including recipient and domain rewrites.
+# Leave empty to preserve the existing local-alias-only behavior.
+system_mail_relay_virtual_aliases: {}

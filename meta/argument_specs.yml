@@ -48,3 +48,7 @@ argument_specs:
       system_mail_relay_sender_canonical:
         type: dict
         description: Sender canonical mappings compiled by postmap.
+      system_mail_relay_virtual_aliases:
+        type: dict
+        default: {}
+        description: Optional virtual alias map, keyed by address or @domain.

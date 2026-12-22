@@ -1,0 +1,6 @@
+---
+roles:
+  - name: postfix_upstream
+    src: https://github.com/geerlingguy/ansible-role-postfix.git
+    scm: git
+    version: 97b4222c13de000cdc7d7f0c6ee945b0d2ae44c9

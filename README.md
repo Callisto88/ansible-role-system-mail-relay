@@ -21,15 +21,10 @@ The managed host must use Debian or Ubuntu. The role installs Postfix,
 
 ## Installation
 
-Add the role to the consuming project's `requirements.yml` and pin a release:
-
-```yaml
-roles:
-  - name: system_mail_relay
-    src: https://github.com/Callisto88/ansible-role-system-mail-relay.git
-    scm: git
-    version: v1.0.0
-```
+Pin this role to a published commit in the consuming project. Copy the
+`postfix_upstream` entry from [requirements.yml](requirements.yml) alongside
+it. The upstream Geerlingguy role installs Postfix and manages its listeners
+and service. The relay role handles credentials, TLS, address maps and aliases.
 
 Then install it:
 
@@ -110,6 +105,22 @@ The SMTP host and port can be overridden for another authenticated relay.
 
 Postfix necessarily keeps a root-only local credential map so it can send mail
 when the Ansible controller is absent.
+
+## Virtual aliases
+
+Set `system_mail_relay_virtual_aliases` to a dictionary of Postfix address
+or domain rewrites. For example, to route system mail through a single map:
+
+```yaml
+system_mail_relay_aliases: {}
+system_mail_relay_virtual_aliases:
+  root: "{{ system_mail_relay_recipient }}"
+  "@example.invalid": "{{ system_mail_relay_recipient }}"
+```
+
+The role compiles `/etc/postfix/virtual_forward` before validating and
+restarting Postfix. An empty dictionary leaves existing virtual maps alone.
+Local aliases in `/etc/aliases` remain independent.
 
 ## Testing delivery
 

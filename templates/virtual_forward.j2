@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for source, destination in system_mail_relay_virtual_aliases.items() %}
+{{ source }} {{ destination }}
+{% endfor %}

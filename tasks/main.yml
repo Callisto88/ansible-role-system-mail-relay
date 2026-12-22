@@ -50,7 +50,15 @@
     value: Satellite system
     vtype: select
 
-- name: Install mail relay packages
+- name: Install Postfix and manage its listeners and service
+  ansible.builtin.import_role:
+    name: postfix_upstream
+  vars:
+    postfix_inet_interfaces: "{{ system_mail_relay_inet_interfaces }}"  # noqa: var-naming
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Install mail relay supporting packages
   ansible.builtin.apt:
     name: "{{ system_mail_relay_packages }}"
     state: present
@@ -108,6 +116,29 @@
     - Validate Postfix
     - Restart Postfix
 
+- name: Render optional virtual alias map
+  ansible.builtin.template:
+    src: virtual_forward.j2
+    dest: /etc/postfix/virtual_forward
+    owner: root
+    group: root
+    mode: "0644"
+  when: system_mail_relay_virtual_aliases | length > 0
+  notify:
+    - Compile the virtual alias map
+    - Validate Postfix
+    - Restart Postfix
+
+- name: Enable the virtual alias map
+  ansible.builtin.lineinfile:
+    path: /etc/postfix/main.cf
+    regexp: '^virtual_alias_maps\s*='
+    line: 'virtual_alias_maps = hash:/etc/postfix/virtual_forward'
+  when: system_mail_relay_virtual_aliases | length > 0
+  notify:
+    - Validate Postfix
+    - Restart Postfix
+
 - name: Configure local mail aliases
   ansible.builtin.lineinfile:
     path: /etc/aliases
@@ -123,9 +154,3 @@
     - Rebuild aliases
     - Validate Postfix
     - Restart Postfix
-
-- name: Enable and start Postfix
-  ansible.builtin.service:
-    name: postfix
-    enabled: true
-    state: started

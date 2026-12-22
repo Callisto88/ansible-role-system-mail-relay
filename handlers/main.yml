@@ -23,6 +23,11 @@
     cmd: newaliases
   changed_when: true
 
+- name: Compile the virtual alias map
+  ansible.builtin.command:
+    cmd: postmap /etc/postfix/virtual_forward
+  changed_when: true
+
 - name: Validate Postfix
   ansible.builtin.command:
     cmd: postfix check
